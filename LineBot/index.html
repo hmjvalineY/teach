@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINE 機器人 × Cloudflare 教學｜免費架設自己的 LINE 助理</title>
+  <meta name="description" content="一步一步用 LINE 官方帳號與 Cloudflare Workers 免費方案架設 LINE 機器人：家庭 LINE 管家（拍收據記帳）、LINE 翻譯助理等。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../nav-global.css">
+  <style>
+    :root { --line: #06c755; --cf: #f38020; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font-body, "Noto Sans TC", sans-serif); background: var(--bg-color, #f4f6f9); color: var(--text-primary, #1a1a2e); line-height: 1.7; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .hero { background: linear-gradient(135deg, #e6fcf5 0%, #fff4e6 100%); border: 1px solid #c3fae8; border-radius: 24px; padding: 2.4rem 2rem; text-align: center; }
+    .hero-badge { display: inline-block; background: #fff; border: 1px solid #b2f2bb; color: #2b8a3e; border-radius: 99px; padding: .2em .9em; font-size: .9rem; font-weight: 700; }
+    .hero h1 { font-family: var(--font-heading, "Outfit", sans-serif); font-size: clamp(1.7rem, 4vw, 2.5rem); margin: .5em 0 .3em; line-height: 1.3; }
+    .hero h1 .l { color: var(--line); } .hero h1 .c { color: var(--cf); }
+    .hero p { color: var(--text-secondary, #64748b); max-width: 720px; margin: 0 auto; font-size: 1.05rem; }
+    h2 { font-size: 1.35rem; margin: 2.4rem 0 1rem; display: flex; align-items: center; gap: .4em; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
+    .card { display: flex; flex-direction: column; background: var(--bg-surface, #fff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 18px;
+      padding: 1.4rem; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; position: relative; }
+    a.card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.08); border-color: var(--line); }
+    .card-head { display: flex; gap: .9rem; align-items: center; }
+    .card-icon { font-size: 2rem; width: 3.4rem; height: 3.4rem; display: grid; place-items: center; border-radius: 14px; background: #ebfbee; flex: none; }
+    .card h3 { margin: 0; font-size: 1.2rem; }
+    .card .sub { font-size: .85rem; color: var(--text-secondary, #64748b); }
+    .card p { margin: .9rem 0; color: #334155; }
+    .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
+    .tag { font-size: .78rem; background: #f1f3f5; border-radius: 99px; padding: .1em .7em; }
+    .go { margin-top: auto; font-weight: 700; color: #2b8a3e; }
+    .status { position: absolute; top: 1rem; right: 1rem; font-size: .75rem; font-weight: 700; border-radius: 99px; padding: .15em .7em; }
+    .status.ready { background: #d3f9d8; color: #2b8a3e; }
+    .status.soon { background: #fff3bf; color: #946800; }
+    .card.soon { opacity: .75; border-style: dashed; }
+    .card.soon .go { color: var(--text-secondary, #64748b); font-weight: 400; }
+    .stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+    .stack div { background: var(--bg-surface, #fff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 14px; padding: 1rem 1.1rem; }
+    .stack b { display: block; margin-bottom: .2rem; }
+    .stack small { color: var(--text-secondary, #64748b); }
+    .note { background: #fff5f5; border: 1px solid #ffc9c9; border-radius: 14px; padding: .9rem 1.1rem; margin-top: 1rem; }
+    footer { text-align: center; color: var(--text-secondary, #64748b); font-size: .9rem; padding: 2rem 1rem; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <span class="hero-badge">💬 LINE 機器人教學</span>
+      <h1><span class="l">LINE 機器人</span> × <span class="c">Cloudflare</span> 免費架設</h1>
+      <p>一步一步做出自己的 LINE 助理。每個專案都有可以照著做的設定教學：填入參數就能產生設定檔、下載完整程式，也有給老師上課用的教學者模式。</p>
+    </section>
+
+    <h2>📦 專案教學</h2>
+    <div class="grid">
+      <!-- 新增專案：複製一張卡片，改連結、圖示、說明。還沒完成的用 <div class="card soon"> 加 <span class="status soon">準備中</span>（不要用 <a>）。 -->
+      <a class="card" href="family-line-bot-setup/index.html">
+        <span class="status ready">可以開始</span>
+        <div class="card-head">
+          <div class="card-icon">🏠</div>
+          <div><h3>家庭 LINE 管家</h3><div class="sub">拍收據記帳・AI 查帳・帳本網頁</div></div>
+        </div>
+        <p>家人在 LINE 群組傳收據並 @管家，AI 看懂收據自動記帳；直接問「這個月花多少」也會回答。另有帳本網頁可以看圖表、改帳、匯出 Excel。</p>
+        <div class="tags"><span class="tag">Workers</span><span class="tag">D1 資料庫</span><span class="tag">KV</span><span class="tag">Workers AI 看圖</span><span class="tag">14 步・約 90 分鐘</span></div>
+        <span class="go">開始設定 →</span>
+      </a>
+
+      <a class="card" href="line-translate-bot-setup/index.html">
+        <span class="status ready">可以開始</span>
+        <div class="card-head">
+          <div class="card-icon" style="background:#e7f5ff">🌐</div>
+          <div><h3>LINE 翻譯小幫手</h3><div class="sub">群組自動翻譯・中文 ⇄ 印尼文等 7 種語言</div></div>
+        </div>
+        <p>加進 LINE 群組，大家照常聊天：傳中文自動翻成外語，傳外語自動翻成台灣繁體中文。每個群組可設定不同語言，稱謂規則可以依群組情境自訂。</p>
+        <div class="tags"><span class="tag">Workers</span><span class="tag">KV</span><span class="tag">Workers AI 翻譯</span><span class="tag">提示工程</span><span class="tag">14 步・約 60 分鐘</span></div>
+        <span class="go">開始設定 →</span>
+      </a>
+    </div>
+
+    <h2>🧱 這些專案的共同架構</h2>
+    <div class="stack">
+      <div><b>💬 LINE 官方帳號</b><small>免費的輕用量方案。開啟 Messaging API，把訊息透過 Webhook 轉給你的程式。</small></div>
+      <div><b>☁️ Cloudflare Workers</b><small>執行程式的地方，免費方案每天 10 萬次請求，不用自己的主機。</small></div>
+      <div><b>🤖 Workers AI</b><small>看圖、對話、翻譯用的 AI 模型，每天有免費額度。</small></div>
+      <div><b>🛠 wrangler</b><small>在自己電腦上建立資料庫、設定密鑰、部署程式的指令工具。</small></div>
+    </div>
+    <div class="note">🔐 每個教學都只教你用 <code>wrangler secret put</code> 輸入 LINE 的 Channel secret 和 access token。這兩樣東西不要貼到任何網頁、檔案或聊天裡，教學網頁也不會向你要。</div>
+  </main>
+
+  <footer>&copy; 教學資源總覽入口網 — <a href="../index.html">回首頁</a></footer>
+
+  <script src="../nav-global.js"></script>
+</body>
+</html>

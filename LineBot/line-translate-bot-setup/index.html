@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINE 翻譯小幫手設定教學｜用 Cloudflare 免費架 LINE 群組翻譯機器人</title>
+  <meta name="description" content="一步一步設定 LINE 翻譯小幫手：LINE 官方帳號、Cloudflare Workers、KV、Workers AI。中文與印尼文等語言自動互譯，填入參數即可產生設定檔與完整程式 zip，並有教學者模式。">
+  <link rel="stylesheet" href="../../tokens.css">
+  <link rel="stylesheet" href="../common/tutorial.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button id="btn-menu" class="icon-btn only-narrow" type="button" aria-label="步驟清單">☰</button>
+      <a class="brand" href="../index.html" title="回 LINE 機器人教學索引">🏠</a>
+      <h1>LINE 翻譯小幫手設定教學</h1>
+      <div class="progress" title="完成進度"><div id="progress-bar"></div></div>
+      <span id="progress-text" class="progress-text"></span>
+      <button id="btn-teacher" class="btn" type="button" aria-pressed="false" title="教學者模式（T）">🎓 教學者模式</button>
+      <button id="btn-keys" class="icon-btn" type="button" aria-label="快捷鍵" title="快捷鍵（?）">⌨</button>
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="設定" title="設定">⚙</button>
+    </header>
+
+    <div id="demo-banner" class="demo-banner" hidden>
+      目前填的是<b>示範值</b>：可以看產生的檔案長什麼樣子，但不能真的部署。
+      <button class="mini" type="button">清除示範值</button>
+    </div>
+
+    <div class="layout">
+      <nav class="sidebar" aria-label="步驟">
+        <ol id="steps"></ol>
+        <p class="side-foot">填的名稱和 ID 只存在你的瀏覽器，不會送到任何地方。</p>
+      </nav>
+      <main id="step" class="step" aria-live="polite"></main>
+    </div>
+
+    <div id="teacher-bar" class="teacher-bar" role="toolbar" aria-label="教學者工具">
+      <button id="t-prev" type="button" title="上一步（←）">◀</button>
+      <button id="t-next" type="button" title="下一步（→）">▶</button>
+      <span class="sep"></span>
+      <button class="timer" type="button" title="按一下開始／暫停，按兩下歸零">⏱ 00:00</button>
+      <span class="sep"></span>
+      <button id="t-zoom-out" type="button" title="字縮小（-）">A−</button>
+      <button id="t-zoom-in" type="button" title="字放大（+）">A＋</button>
+      <span class="sep"></span>
+      <button id="btn-pen" type="button" aria-pressed="false" title="畫筆（P），Esc 結束">✏️</button>
+      <button type="button" class="swatch on" data-pen-color="#e8590c" style="--sw:#e8590c" title="橘色"></button>
+      <button type="button" class="swatch" data-pen-color="#1c7ed6" style="--sw:#1c7ed6" title="藍色"></button>
+      <button type="button" class="swatch" data-pen-color="#2f9e44" style="--sw:#2f9e44" title="綠色"></button>
+      <button id="t-clear" type="button" title="清除畫筆（C）">🧽</button>
+      <span class="sep"></span>
+      <button id="t-full" type="button" title="全螢幕（F）">⛶</button>
+      <button id="t-presenter" type="button" title="另開講者視窗：看備註、計時，換頁會同步">🖥 講者視窗</button>
+      <button id="t-demo" type="button" title="填入假的 ID，示範產生檔案">🧪 示範值</button>
+    </div>
+
+    <canvas id="pen" aria-hidden="true"></canvas>
+  </div>
+
+  <div id="presenter" class="presenter-view" hidden>
+    <header class="p-head">
+      <span id="p-badge" class="badge"></span>
+      <button class="timer" type="button" title="按一下開始／暫停（空白鍵）">⏱ 00:00</button>
+      <button id="p-timer-reset" class="mini" type="button">歸零</button>
+      <span class="grow"></span>
+      <button id="p-prev" class="btn" type="button">◀ 上一步</button>
+      <button id="p-next-btn" class="btn primary" type="button">下一步 ▶</button>
+    </header>
+    <h2 id="p-title"></h2>
+    <p id="p-goal" class="goal"></p>
+    <section class="p-notes"><h3>🎓 講解重點</h3><div id="p-notes"></div></section>
+    <section id="p-checks-wrap" class="p-checks"><h3>✅ 這一步學員要完成</h3><ul id="p-checks"></ul></section>
+    <p id="p-next" class="p-next"></p>
+    <p class="hint">這個視窗跟教學頁同步換頁：在這裡按上一步／下一步（或 ← →），投影的頁面也會跟著換。</p>
+  </div>
+
+  <dialog id="settings">
+    <h3>設定</h3>
+    <p><button id="clear-demo" class="btn" type="button">清除示範值</button></p>
+    <p><button id="clear-params" class="btn" type="button">清除我填的設定（名稱、ID）</button></p>
+    <p><button id="clear-checks" class="btn" type="button">清除所有勾選</button></p>
+    <p class="hint">這些資料只存在這個瀏覽器的 localStorage。</p>
+    <p><button class="btn primary" type="button" data-close>關閉</button></p>
+  </dialog>
+
+  <dialog id="keys">
+    <h3>快捷鍵</h3>
+    <table class="tbl">
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>上一步／下一步（簡報筆的翻頁鍵也可以）</td></tr>
+      <tr><td><kbd>T</kbd></td><td>切換教學者模式</td></tr>
+      <tr><td><kbd>S</kbd></td><td>隱藏／顯示步驟清單</td></tr>
+      <tr><td><kbd>P</kbd> <kbd>C</kbd></td><td>畫筆／清除（教學者模式）</td></tr>
+      <tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></td><td>字放大／縮小／還原（教學者模式）</td></tr>
+      <tr><td><kbd>F</kbd></td><td>全螢幕（教學者模式）</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>結束畫筆</td></tr>
+    </table>
+    <p><button class="btn primary" type="button" data-close>關閉</button></p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="source-bundle.js"></script>
+  <script src="../common/zip.js"></script>
+  <script src="steps.js"></script>
+  <script src="../common/app.js"></script>
+</body>
+</html>

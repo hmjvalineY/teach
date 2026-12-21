@@ -40,5 +40,8 @@
     <url><loc>https://hmjvaliney.github.io/teach/github/HowToUseGithub.html</loc><priority>0.7</priority></url>
     <url><loc>https://hmjvaliney.github.io/teach/StitchAndJules/index.html</loc><priority>0.7</priority></url>
     <url><loc>https://hmjvaliney.github.io/teach/AIPlugin/index.html</loc><priority>0.7</priority></url>
+    <url><loc>https://hmjvaliney.github.io/teach/LineBot/index.html</loc><priority>0.7</priority></url>
+    <url><loc>https://hmjvaliney.github.io/teach/LineBot/family-line-bot-setup/index.html</loc><priority>0.7</priority></url>
+    <url><loc>https://hmjvaliney.github.io/teach/LineBot/line-translate-bot-setup/index.html</loc><priority>0.7</priority></url>
     <url><loc>https://hmjvaliney.github.io/teach/news/news.html</loc><priority>0.5</priority></url>
 </urlset>

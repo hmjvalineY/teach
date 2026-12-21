@@ -1,2 +1,4 @@
 .claude/settings.local.json
 .claude/worktrees/
+# LINE 機器人教學：打包腳本用的本機私人資料檢查清單（不進 git）
+LineBot/**/private-patterns.local.txt
